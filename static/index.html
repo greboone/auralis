@@ -1,0 +1,678 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Auralis • Console de Áudio PipeWire</title>
+  <meta name="description"
+    content="Mixer de áudio virtual avançado e roteador de cabos virtuais para Linux com PipeWire e PulseAudio.">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link
+    href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;600;700&display=swap"
+    rel="stylesheet">
+  <link rel="stylesheet" href="/static/css/style.css?v=8">
+</head>
+
+<body class="theme-obsidian">
+  <div id="app" class="mixer-app">
+    <!-- TOP BAR -->
+    <header class="top-header" id="topHeader">
+      <div class="header-left">
+        <div class="brand-badge">
+          <div class="brand-icon">🎛️</div>
+          <div class="brand-text">
+            <h1 class="brand-title">AURALIS <span class="brand-edition">LINUX</span></h1>
+            <span class="brand-sub">PIPEWIRE CORE • 48 kHz • ULTRA-LOW LATENCY</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="header-center">
+        <div class="status-pill active" id="connectionStatus">
+          <span class="status-dot"></span>
+          <span class="status-text">CONECTADO AO PIPEWIRE</span>
+        </div>
+        <div class="profile-badge">
+          <span class="label">PERFIL:</span>
+          <span class="value" id="currentProfileName">Padrão (Jogos & Stream)</span>
+        </div>
+      </div>
+
+      <div class="header-right">
+        <button class="btn btn-network" id="btnOpenNetworkStream"
+          title="Transmitir áudio na rede local para celular via Simple Protocol Player">
+          <span class="btn-icon">📱</span>
+          <span>Rede / Celular</span>
+          <span class="net-status-pill" id="headerNetBadge">OFF</span>
+        </button>
+        <button class="btn btn-primary" id="btnOpenAppRouter" title="Gerenciar para onde vai o áudio de cada programa">
+          <span class="btn-icon">📦</span>
+          <span>Roteador de Apps</span>
+          <span class="badge-count" id="activeAppsCount">0</span>
+        </button>
+        <button class="btn btn-secondary" id="btnOpenQualitySettings"
+          title="Configurar qualidade de áudio, taxas de amostragem, latência e codecs">
+          <span class="btn-icon">⚙️</span>
+          <span>Qualidade & Buffer</span>
+        </button>
+        <button class="btn btn-secondary" id="btnRefreshDevices"
+          title="Atualizar lista de dispositivos conectados (Bluetooth, USB, P2) sem reiniciar o áudio">
+          <span class="btn-icon">🔍</span>
+          <span>Buscar Dispositivos</span>
+        </button>
+        <button class="btn btn-secondary" id="btnRestartAudio"
+          title="Reiniciar conexões de áudio suavemente (sem estalos ou ruídos)">
+          <span class="btn-icon">🔄</span>
+          <span>Reiniciar Áudio</span>
+        </button>
+        <button class="btn btn-secondary" id="btnSaveConfig" title="Salvar configurações atuais">
+          <span class="btn-icon">💾</span>
+          <span>Salvar</span>
+        </button>
+        <button class="btn btn-danger-outline" id="btnResetAndExit"
+          title="Remover todas as configurações e dispositivos virtuais, restaurar o áudio do sistema e fechar o Auralis">
+          <span class="btn-icon">🧹</span>
+          <span>Resetar & Sair</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- MAIN CONSOLE (4 QUADRANTS) -->
+    <main class="console-wrapper">
+      <div class="mixer-deck" id="mixerDeck">
+
+        <!-- QUADRANT 1: HARDWARE INPUTS (Top-Left) -->
+        <section class="deck-section quadrant-section quadrant-1" id="sectionHardwareInputs">
+          <div class="section-title-bar title-gold">
+            <div class="title-left">
+              <span class="quadrant-tag">Q1</span>
+              <span class="section-badge">ENTRADAS FÍSICAS</span>
+            </div>
+            <span class="section-label">4 MICS & ÁUDIO DO SISTEMA</span>
+          </div>
+          <div class="strips-container" id="hardwareInputsContainer">
+            <!-- mic1, mic2, mic3, mic4 injected dynamically -->
+          </div>
+        </section>
+
+        <!-- QUADRANT 2: MASTER OUTPUTS (Top-Right) -->
+        <section class="deck-section quadrant-section quadrant-2" id="sectionMasterOutputs">
+          <div class="section-title-bar title-green">
+            <div class="title-left">
+              <span class="quadrant-tag">Q2</span>
+              <span class="section-badge">SAÍDAS MASTER</span>
+            </div>
+            <span class="section-label">A1-A4 + B1 (MIC) + NET (📱)</span>
+          </div>
+          <div class="strips-container" id="masterOutputsContainer">
+            <!-- A1, A2, A3, A4, B1, NET injected dynamically -->
+          </div>
+        </section>
+
+        <!-- QUADRANT 3: VIRTUAL INPUTS (Bottom-Left) -->
+        <section class="deck-section quadrant-section quadrant-3" id="sectionVirtualInputs">
+          <div class="section-title-bar title-cyan">
+            <div class="title-left">
+              <span class="quadrant-tag">Q3</span>
+              <span class="section-badge">CABOS VIRTUAIS</span>
+            </div>
+            <span class="section-label">DESKTOP, JOGOS, VOZ, MÚSICA, AUX</span>
+          </div>
+          <div class="strips-container" id="virtualInputsContainer">
+            <!-- system, game, voice, music, aux injected dynamically -->
+          </div>
+        </section>
+
+        <!-- QUADRANT 4: CONTROL CENTER & LIVE APPS (Bottom-Right) -->
+        <section class="deck-section quadrant-section quadrant-4" id="sectionControlCenter">
+          <div class="section-title-bar title-purple">
+            <div class="title-left">
+              <span class="quadrant-tag">Q4</span>
+              <span class="section-badge">CENTRAL DO SISTEMA</span>
+            </div>
+            <span class="section-label">ROTEADOR DE APPS & LINUX MINT</span>
+          </div>
+
+          <div class="control-center-body">
+            <!-- Part A: Linux Mint System Defaults -->
+            <div class="cc-box cc-defaults-box">
+              <div class="cc-box-header">
+                <div class="defaults-badge" id="defaultsBadge">
+                  <span class="status-indicator-dot" id="defaultsDot"></span>
+                  <span class="defaults-status-text" id="defaultsStatusText">Verificando...</span>
+                </div>
+                <button class="btn btn-xs btn-highlight" id="btnSetAllVmDefault"
+                  title="Define Auralis como Saída e Microfone no Linux Mint">
+                  ⭐ Usar Auralis como Padrão
+                </button>
+              </div>
+
+              <div class="cc-devices-row">
+                <!-- Default Sink -->
+                <div class="cc-device-field">
+                  <div class="cc-field-label">
+                    <span>🔊 SAÍDA:</span>
+                    <span class="cc-field-chip" id="chipDefaultSink">Carregando...</span>
+                  </div>
+                  <div class="cc-input-btn-group">
+                    <select class="device-dropdown" id="selectDefaultSink"></select>
+                    <button class="btn btn-xs btn-outline-cyan" id="btnQuickSetVmSink"
+                      title="Definir Auralis Desktop">AU</button>
+                  </div>
+                </div>
+
+                <!-- Default Source -->
+                <div class="cc-device-field">
+                  <div class="cc-field-label">
+                    <span>🎤 MIC:</span>
+                    <span class="cc-field-chip" id="chipDefaultSource">Carregando...</span>
+                  </div>
+                  <div class="cc-input-btn-group">
+                    <select class="device-dropdown" id="selectDefaultSource"></select>
+                    <button class="btn btn-xs btn-outline-orange" id="btnQuickSetVmSource"
+                      title="Definir Auralis Microfone Virtual">AU</button>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Part B: Live App Audio Streams Router -->
+            <div class="cc-box cc-apps-box">
+              <div class="cc-box-header">
+                <span class="cc-box-title">🔀 APLICATIVOS ATIVOS (Mova com 1 clique)</span>
+                <button class="btn btn-xs btn-secondary" id="btnRefreshAppsInline">🔄 Atualizar</button>
+              </div>
+              <div class="inline-app-list" id="inlineAppRouterList">
+                <!-- Dynamically populated live apps -->
+              </div>
+            </div>
+          </div>
+        </section>
+
+      </div>
+    </main>
+
+    <!-- FOOTER STATUS BAR -->
+    <footer class="bottom-bar">
+      <div class="footer-left">
+        <span class="chip">PipeWire 1.0.5</span>
+        <span class="chip" id="footerBufferChip">Buffer: 48000Hz / 256 smp • Direct</span>
+        <span class="chip text-success" id="footerLatencyChip">Latência Base: ~5.3 ms (0 ms rota)</span>
+      </div>
+      <div class="footer-center">
+        <span class="hint-text">Dica: Selecione <b>"Auralis - Microfone Virtual (B1)"</b> no Discord/OBS como seu
+          microfone</span>
+      </div>
+      <div class="footer-right">
+        <span class="app-version">v1.0.0 Pro • Linux Native</span>
+      </div>
+    </footer>
+
+    <!-- APP ROUTER MODAL / DRAWER -->
+    <div class="modal-backdrop hidden" id="appRouterModal">
+      <div class="modal-card">
+        <div class="modal-header">
+          <div class="modal-title-group">
+            <h2 class="modal-title">🔀 Roteador de Aplicativos em Tempo Real</h2>
+            <p class="modal-sub">Mova o áudio de qualquer aplicativo (Firefox, Discord, Spotify, Steam) para um canal
+              virtual com 1 clique.</p>
+          </div>
+          <button class="btn-close" id="btnCloseAppRouter">✕</button>
+        </div>
+        <div class="modal-body">
+          <div class="app-router-list" id="appRouterList">
+            <!-- Live app items injected dynamically -->
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button class="btn btn-secondary" id="btnRefreshApps">🔄 Atualizar Lista</button>
+          <button class="btn btn-primary" id="btnDoneAppRouter">Concluir</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- DSP / FX MODAL -->
+    <div class="modal-backdrop hidden" id="dspModal">
+      <div class="modal-card modal-dsp">
+        <div class="modal-header">
+          <div class="modal-title-group">
+            <h2 class="modal-title" id="dspModalTitle">🎚️ Efeitos e DSP do Microfone</h2>
+            <p class="modal-sub">Equalizador de 3 bandas, Noise Gate e Compressor de voz.</p>
+          </div>
+          <button class="btn-close" id="btnCloseDsp">✕</button>
+        </div>
+        <div class="modal-body dsp-body">
+          <div class="dsp-grid">
+            <!-- Noise Gate -->
+            <div class="dsp-panel">
+              <div class="panel-header">
+                <h3>NOISE GATE</h3>
+                <label class="switch">
+                  <input type="checkbox" id="dspGateToggle">
+                  <span class="slider-toggle"></span>
+                </label>
+              </div>
+              <p class="panel-desc">Elimina ruídos de fundo e cliques de teclado quando você não está falando.</p>
+              <div class="dsp-control">
+                <div class="control-label">
+                  <span>Sensibilidade / Limiar</span>
+                  <span class="control-value" id="dspGateVal">-45 dB</span>
+                </div>
+                <input type="range" class="range-slider" id="dspGateSlider" min="-70" max="-15" step="1" value="-45">
+              </div>
+            </div>
+
+            <!-- 3-Band Equalizer -->
+            <div class="dsp-panel">
+              <div class="panel-header">
+                <h3>EQUALIZADOR DE VOZ</h3>
+                <button class="btn btn-xs btn-outline" id="btnResetEq">Zerar EQ</button>
+              </div>
+              <p class="panel-desc">Ajuste o tom e a presença da sua voz (Grave, Médio, Agudo).</p>
+              <div class="eq-controls-row">
+                <div class="eq-knob-col">
+                  <div class="eq-meter-val" id="eqLowVal">0 dB</div>
+                  <input type="range" class="vertical-mini-slider" id="eqLowSlider" min="-12" max="12" step="0.5"
+                    value="0">
+                  <span class="eq-band-label">GRAVES<br><small>100 Hz</small></span>
+                </div>
+                <div class="eq-knob-col">
+                  <div class="eq-meter-val" id="eqMidVal">0 dB</div>
+                  <input type="range" class="vertical-mini-slider" id="eqMidSlider" min="-12" max="12" step="0.5"
+                    value="0">
+                  <span class="eq-band-label">MÉDIOS<br><small>1.2 kHz</small></span>
+                </div>
+                <div class="eq-knob-col">
+                  <div class="eq-meter-val" id="eqHighVal">0 dB</div>
+                  <input type="range" class="vertical-mini-slider" id="eqHighSlider" min="-12" max="12" step="0.5"
+                    value="0">
+                  <span class="eq-band-label">AGUDOS<br><small>6.0 kHz</small></span>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button class="btn btn-primary" id="btnDoneDsp">Salvar Efeitos</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- AUDIO QUALITY & BUFFER MODAL -->
+    <div class="modal-backdrop hidden" id="qualityModal">
+      <div class="modal-card modal-quality">
+        <div class="modal-header">
+          <div class="modal-title-group">
+            <h2 class="modal-title">⚙️ Qualidade de Áudio & Configurações de Buffer</h2>
+            <p class="modal-sub">Taxas de Amostragem (Hz) • Latência dos Cabos • Qualidade de Resampling • Codecs
+              Bluetooth</p>
+          </div>
+          <button class="btn-close" id="btnCloseQuality">✕</button>
+        </div>
+
+        <!-- Modal Tabs -->
+        <div class="quality-tabs-bar">
+          <button class="quality-tab-btn active" data-tab="tabQualityOutputs">🎧 Saídas (A1 - A4)</button>
+          <button class="quality-tab-btn" data-tab="tabQualityInputs">🎤 Entradas (Mics)</button>
+          <button class="quality-tab-btn" data-tab="tabQualityPresets">⚡ Presets Rápidos</button>
+          <button class="quality-tab-btn" data-tab="tabQualityGlobal">🌐 Motor PipeWire</button>
+        </div>
+
+        <div class="modal-body quality-body">
+          <!-- Tab 1: Saídas A1 - A4 -->
+          <div class="quality-tab-content active" id="tabQualityOutputs">
+            <div class="quality-cards-grid" id="qualityOutputsContainer">
+              <!-- Dynamically populated output device cards -->
+            </div>
+          </div>
+
+          <!-- Tab 2: Entradas Físicas (Mics) -->
+          <div class="quality-tab-content" id="tabQualityInputs">
+            <div class="quality-cards-grid" id="qualityInputsContainer">
+              <!-- Dynamically populated input device cards -->
+            </div>
+          </div>
+
+          <!-- Tab 3: Presets Rápidos -->
+          <div class="quality-tab-content" id="tabQualityPresets">
+            <div class="presets-intro">
+              <span class="presets-intro-icon">💡</span>
+              <span>Selecione um modo otimizado para ajustar a latência e o motor de áudio com 1 clique para todos os
+                canais:</span>
+            </div>
+            <div class="presets-grid">
+              <div class="preset-card" data-preset="esports">
+                <div class="preset-badge badge-esports">ULTRA BAIXA LATÊNCIA</div>
+                <div class="preset-icon">⚡</div>
+                <h3 class="preset-title">Competitivo / eSports</h3>
+                <p class="preset-desc">PipeWire Direct (0ms de rota) + Quantum 128 (~2.7ms). Resposta instantânea para
+                  FPS competitivos e retorno de voz.</p>
+                <div class="preset-specs">
+                  <span>⏱️ ~2.7ms (128 smp)</span>
+                  <span>🔗 PipeWire Direct (0ms)</span>
+                  <span>📻 48.0 kHz • Resample 4</span>
+                </div>
+                <button class="btn btn-outline-cyan btn-apply-preset" data-preset="esports">Ativar Preset</button>
+              </div>
+
+              <div class="preset-card active-preset" data-preset="balanced">
+                <div class="preset-badge badge-balanced">RECOMENDADO</div>
+                <div class="preset-icon">⚖️</div>
+                <h3 class="preset-title">Equilibrado / Diário</h3>
+                <p class="preset-desc">PipeWire Direct (0ms de rota) + Quantum 256 (~5.3ms). Latência mínima com zero
+                  estalos no dia a dia.</p>
+                <div class="preset-specs">
+                  <span>⏱️ ~5.3ms (256 smp)</span>
+                  <span>🔗 PipeWire Direct (0ms)</span>
+                  <span>✨ 48.0 kHz • Resample 7</span>
+                </div>
+                <button class="btn btn-outline-cyan btn-apply-preset" data-preset="balanced">Ativar Preset</button>
+              </div>
+
+              <div class="preset-card" data-preset="gaming_stable">
+                <div class="preset-badge badge-gaming">ANTI-ESTALOS</div>
+                <div class="preset-icon">🛡️</div>
+                <h3 class="preset-title">Jogos Pesados / Estabilidade</h3>
+                <p class="preset-desc">PipeWire Direct + Quantum 512 (~10.7ms). Proteção máxima contra estalos com CPU
+                  em 100% (ex: Cyberpunk).</p>
+                <div class="preset-specs">
+                  <span>⏱️ ~10.7ms (512 smp)</span>
+                  <span>🔗 PipeWire Direct (0ms)</span>
+                  <span>🛡️ Min-Quantum 256</span>
+                </div>
+                <button class="btn btn-outline-cyan btn-apply-preset" data-preset="gaming_stable">Ativar Preset</button>
+              </div>
+
+              <div class="preset-card" data-preset="audiophile">
+                <div class="preset-badge badge-audiophile">MÁXIMA PUREZA</div>
+                <div class="preset-icon">🎧</div>
+                <h3 class="preset-title">Estúdio & Audiófilo (Hi-Fi)</h3>
+                <p class="preset-desc">PipeWire Direct + filtro Sinc de estúdio (Nível 10) em 48 kHz nativo para máxima
+                  fidelidade sonora.</p>
+                <div class="preset-specs">
+                  <span>⏱️ ~10.7ms (512 smp)</span>
+                  <span>🔗 PipeWire Direct (0ms)</span>
+                  <span>🎵 Resample Estúdio 10</span>
+                </div>
+                <button class="btn btn-outline-cyan btn-apply-preset" data-preset="audiophile">Ativar Preset</button>
+              </div>
+            </div>
+          </div>
+
+          <!-- Tab 4: Motor PipeWire Global -->
+          <div class="quality-tab-content" id="tabQualityGlobal">
+            <div class="global-settings-card">
+              <div class="settings-row">
+                <div class="settings-info">
+                  <div class="settings-title">Taxa Mestre do PipeWire (Master Clock Rate)</div>
+                  <div class="settings-desc">Taxa de frequência principal utilizada pelo servidor PipeWire para
+                    sincronizar o grafo de áudio.</div>
+                </div>
+                <div class="settings-field">
+                  <select class="settings-select" id="selGlobalRate">
+                    <option value="44100">44.1 kHz (Padrão CD / Música)</option>
+                    <option value="48000" selected>48.0 kHz (Padrão Estúdio / Jogos)</option>
+                    <option value="96000">96.0 kHz (Alta Resolução 24-bit Hi-Fi)</option>
+                    <option value="192000">192.0 kHz (Ultra Alta Resolução Studio)</option>
+                  </select>
+                </div>
+              </div>
+
+              <div class="settings-row">
+                <div class="settings-info">
+                  <div class="settings-title">Modo de Roteamento do Mixer</div>
+                  <div class="settings-desc"><b>PipeWire Direct (pw-link)</b> conecta os canais direto no grafo nativo
+                    com <b>0 ms de buffer extra</b> e menor CPU. Use Loopback apenas se algum dispositivo precisar de
+                    buffer isolado.</div>
+                </div>
+                <div class="settings-field">
+                  <select class="settings-select" id="selGlobalRoutingMode">
+                    <option value="direct" selected>PipeWire Direct (0 ms extra - Recomendado)</option>
+                    <option value="loopback">PulseAudio Loopback Clássico</option>
+                  </select>
+                </div>
+              </div>
+
+              <div class="settings-row">
+                <div class="settings-info">
+                  <div class="settings-title">Quantum Ativo do PipeWire (Buffer Principal)</div>
+                  <div class="settings-desc">Define diretamente o tamanho do bloco de áudio do PipeWire. Valores menores
+                    reduzem drasticamente o delay geral do sistema.</div>
+                </div>
+                <div class="settings-field">
+                  <select class="settings-select" id="selGlobalQuantum">
+                    <option value="64">64 samples (~1.3 ms - Extremo)</option>
+                    <option value="128">128 samples (~2.7 ms - Competitivo / eSports)</option>
+                    <option value="256" selected>256 samples (~5.3 ms - Recomendado)</option>
+                    <option value="512">512 samples (~10.7 ms - Jogos Pesados)</option>
+                    <option value="1024">1024 samples (~21.3 ms - Padrão Linux)</option>
+                  </select>
+                </div>
+              </div>
+
+              <div class="settings-row">
+                <div class="settings-info">
+                  <div class="settings-title">Quantum Mínimo de Hardware (Min Buffer Size)</div>
+                  <div class="settings-desc">Limita o menor buffer que aplicativos podem solicitar ao PipeWire.</div>
+                </div>
+                <div class="settings-field">
+                  <select class="settings-select" id="selGlobalMinQuantum">
+                    <option value="64">64 samples (~1.3 ms)</option>
+                    <option value="128" selected>128 samples (~2.7 ms - Recomendado)</option>
+                    <option value="256">256 samples (~5.3 ms)</option>
+                    <option value="512">512 samples (~10.7 ms - Alta Estabilidade)</option>
+                  </select>
+                </div>
+              </div>
+
+              <div class="settings-row">
+                <div class="settings-info">
+                  <div class="settings-title">Qualidade Global de Resampling (Filtro Sinc)</div>
+                  <div class="settings-desc">Precisão matemática do algoritmo de reamostragem do PipeWire quando as
+                    frequências diferem.</div>
+                </div>
+                <div class="settings-field">
+                  <select class="settings-select" id="selGlobalResample">
+                    <option value="4">Nível 4 (Padrão PipeWire - Baixa CPU)</option>
+                    <option value="7" selected>Nível 7 (Alta Fidelidade)</option>
+                    <option value="10">Nível 10 (Qualidade Estúdio / Audiófilo)</option>
+                    <option value="14">Nível 14 (Máxima Resolução Matemática)</option>
+                  </select>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="modal-footer">
+          <div class="footer-status-text" id="qualityFooterStatus">Configurações sincronizadas com PipeWire Core</div>
+          <div class="footer-actions">
+            <button class="btn btn-secondary" id="btnCancelQuality">Fechar</button>
+            <button class="btn btn-primary" id="btnSaveQualityModal">💾 Aplicar e Salvar</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- NETWORK STREAM (SIMPLE PROTOCOL PLAYER) MODAL -->
+    <div class="modal-backdrop hidden" id="networkStreamModal">
+      <div class="modal-card modal-network">
+        <div class="modal-header">
+          <div class="modal-title-group">
+            <h2 class="modal-title">📱 Transmissão de Áudio na Rede Local (Simple Protocol Player)</h2>
+            <p class="modal-sub">Ouça o áudio do seu PC no celular Android via Wi-Fi com baixa latência usando Simple
+              Protocol Player.</p>
+          </div>
+          <button class="btn-close" id="btnCloseNetworkModal">✕</button>
+        </div>
+
+        <div class="modal-body network-body">
+          <!-- Status & Master Toggle Banner -->
+          <div class="net-hero-card" id="netHeroCard">
+            <div class="net-hero-left">
+              <div class="net-live-indicator">
+                <span class="net-pulse-dot" id="netModalDot"></span>
+                <span class="net-hero-status" id="netHeroStatus">TRANSMISSÃO DESATIVADA</span>
+              </div>
+              <div class="net-hero-sub" id="netHeroSub">Ative para abrir o servidor TCP PCM compatível com Simple
+                Protocol Player.</div>
+            </div>
+            <div class="net-hero-right">
+              <button class="btn btn-net-toggle" id="btnToggleNetworkStream">▶ Iniciar Transmissão</button>
+            </div>
+          </div>
+
+          <!-- Error Banner (hidden unless error) -->
+          <div class="net-error-banner hidden" id="netErrorBanner"></div>
+
+          <!-- Connection Info Box for Android App -->
+          <div class="net-connect-card">
+            <div class="net-card-title">📲 Dados para colocar no app Simple Protocol Player (Android)</div>
+            <div class="net-connect-grid">
+              <div class="net-info-tile">
+                <span class="net-info-label">ENDEREÇO IP (SERVER IP)</span>
+                <div class="net-info-value-row">
+                  <code class="net-info-value" id="netDisplayIp">127.0.0.1</code>
+                  <button class="btn btn-xs btn-secondary" id="btnCopyNetIp" title="Copiar IP">📋</button>
+                </div>
+              </div>
+              <div class="net-info-tile">
+                <span class="net-info-label">PORTA TCP (PORT)</span>
+                <div class="net-info-value-row">
+                  <code class="net-info-value" id="netDisplayPort">4711</code>
+                  <button class="btn btn-xs btn-secondary" id="btnCopyNetPort" title="Copiar Porta">📋</button>
+                </div>
+              </div>
+              <div class="net-info-tile">
+                <span class="net-info-label">TAXA (SAMPLE RATE)</span>
+                <code class="net-info-value" id="netDisplayRate">48000 Hz</code>
+              </div>
+              <div class="net-info-tile">
+                <span class="net-info-label">CANAIS / FORMATO</span>
+                <code class="net-info-value" id="netDisplayFormat">Stereo • 16-bit PCM</code>
+              </div>
+            </div>
+            <div class="net-clients-bar" id="netClientsBar">
+              <span class="net-clients-label">Celulares conectados:</span>
+              <span class="net-clients-value" id="netClientsList">Nenhum dispositivo conectado</span>
+            </div>
+          </div>
+
+          <!-- Stream Configuration -->
+          <div class="net-settings-card">
+            <div class="net-card-title">⚙️ Configurações da Transmissão</div>
+            <div class="net-settings-grid">
+              <div class="net-field">
+                <label class="net-label" for="selNetSourceMode">Fonte de Áudio</label>
+                <select class="settings-select" id="selNetSourceMode">
+                  <option value="bus_net">Barramento NET (Mixagem Personalizada - Recomendado)</option>
+                  <option value="mirror_a1">Espelhar Saída Principal (A1)</option>
+                  <option value="vm_system">Apenas Desktop / Geral (VM_System)</option>
+                  <option value="bus_b1">Barramento Broadcast (B1)</option>
+                </select>
+                <span class="net-field-hint">No modo NET, use o botão <b>NET</b> nos canais do mixer para escolher o que
+                  vai para o celular.</span>
+              </div>
+
+              <div class="net-field">
+                <label class="net-label" for="inpNetPort">Porta TCP</label>
+                <div class="net-port-row">
+                  <input type="number" class="settings-select" id="inpNetPort" min="1024" max="65535" value="4711">
+                  <button type="button" class="btn btn-xs btn-secondary btn-net-port-preset"
+                    data-port="4711">4711</button>
+                  <button type="button" class="btn btn-xs btn-secondary btn-net-port-preset"
+                    data-port="12345">12345</button>
+                  <button type="button" class="btn btn-xs btn-secondary btn-net-port-preset"
+                    data-port="8000">8000</button>
+                </div>
+                <span class="net-field-hint">Padrão do Simple Protocol Player: <b>4711</b> ou <b>12345</b>.</span>
+              </div>
+
+              <div class="net-field">
+                <label class="net-label" for="selNetRate">Taxa de Amostragem (Sample Rate)</label>
+                <select class="settings-select" id="selNetRate">
+                  <option value="48000">48000 Hz (Nativo PipeWire - Máxima Qualidade)</option>
+                  <option value="44100">44100 Hz (Padrão CD / Compatível)</option>
+                  <option value="24000">24000 Hz (Menor uso de Wi-Fi)</option>
+                  <option value="22050">22050 Hz (Ultra leve / Menor atraso)</option>
+                </select>
+                <span class="net-field-hint">Configure a <b>mesma taxa</b> nas opções do Simple Protocol Player.</span>
+              </div>
+
+              <div class="net-field">
+                <label class="net-label" for="selNetChannels">Canais de Áudio</label>
+                <select class="settings-select" id="selNetChannels">
+                  <option value="2">Estéreo (2 canais - Melhor qualidade)</option>
+                  <option value="1">Mono (1 canal - Metade do tráfego / Menor latência)</option>
+                </select>
+                <span class="net-field-hint">Se sentir atraso no Wi-Fi, teste Mono + buffer de 20-40ms no app.</span>
+              </div>
+
+              <div class="net-field">
+                <label class="net-label" for="selNetEngine">Motor de Transmissão TCP</label>
+                <select class="settings-select" id="selNetEngine">
+                  <option value="low_latency">⚡ Ultra-Baixa Latência (TCP_NODELAY + Anti-Drift - Recomendado)</option>
+                  <option value="pulse_module">Módulo PipeWire Clássico (module-simple-protocol-tcp)</option>
+                </select>
+                <span class="net-field-hint">O motor Ultra-Baixa Latência evita acúmulo de atraso quando o Wi-Fi
+                  oscila.</span>
+              </div>
+
+              <div class="net-field">
+                <label class="net-label" for="selNetLatency">Buffer de Captura no PC</label>
+                <select class="settings-select" id="selNetLatency">
+                  <option value="5">5 ms (Ultra Rápido • Wi-Fi 5 GHz forte)</option>
+                  <option value="10" selected>10 ms (Recomendado • Baixa Latência)</option>
+                  <option value="20">20 ms (Equilibrado)</option>
+                  <option value="40">40 ms (Alta Estabilidade • Wi-Fi fraco)</option>
+                </select>
+                <span class="net-field-hint">Usado pelo motor Ultra-Baixa Latência. Menor valor = menor delay.</span>
+              </div>
+            </div>
+
+            <div class="net-autostart-row">
+              <label class="net-checkbox-label">
+                <input type="checkbox" id="chkNetAutoStart">
+                <span>Iniciar transmissão automaticamente ao abrir o Auralis</span>
+              </label>
+            </div>
+          </div>
+
+          <!-- Firewall & Quick Guide -->
+          <div class="net-guide-card">
+            <div class="net-guide-title">💡 Dica de Conexão e Firewall (Linux Mint / UFW)</div>
+            <p class="net-guide-text">
+              1. Conecte o celular na mesma rede Wi-Fi do PC.<br>
+              2. Abra o <b>Simple Protocol Player</b>, informe o IP e Porta acima, selecione a mesma taxa (ex: <b>48000
+                Hz</b> / <b>Stereo</b>) e toque em <b>Play</b>.<br>
+              3. Se o celular não conectar, libere a porta no firewall do Linux executando no terminal:
+            </p>
+            <div class="net-fw-cmd-row">
+              <code class="net-fw-cmd" id="netFirewallCmd">sudo ufw allow 4711/tcp</code>
+              <button class="btn btn-xs btn-secondary" id="btnCopyFwCmd" title="Copiar comando">📋 Copiar</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="modal-footer">
+          <div class="footer-status-text" id="netModalFooterStatus">Protocolo: PulseAudio/PipeWire Simple Protocol TCP
+            (Raw PCM s16le)</div>
+          <div class="footer-actions">
+            <button class="btn btn-secondary" id="btnCancelNetworkModal">Fechar</button>
+            <button class="btn btn-primary" id="btnSaveNetworkStream">💾 Aplicar Configurações</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- TOAST NOTIFICATIONS -->
+    <div class="toast-container" id="toastContainer"></div>
+
+  </div>
+
+  <script src="/static/js/app.js?v=8"></script>
+</body>
+
+</html>

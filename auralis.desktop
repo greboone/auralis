@@ -1,0 +1,9 @@
+[Desktop Entry]
+Name=Auralis
+Comment=Controlador de Áudio e Cabos Virtuais para Linux (PipeWire)
+Exec=/home/grauber/Documents/dev/voicemeeter-linux/run.sh
+Icon=/home/grauber/Documents/dev/voicemeeter-linux/static/favicon.svg
+Terminal=false
+Type=Application
+Categories=AudioVideo;Audio;Mixer;
+StartupNotify=true

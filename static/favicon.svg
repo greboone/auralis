@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none">
+  <rect width="64" height="64" rx="14" fill="#0d1219"/>
+  <rect x="2" y="2" width="60" height="60" rx="12" stroke="#1f2a3a" stroke-width="2"/>
+  <line x1="16" y1="12" x2="16" y2="52" stroke="#2e3f57" stroke-width="4" stroke-linecap="round"/>
+  <line x1="32" y1="12" x2="32" y2="52" stroke="#2e3f57" stroke-width="4" stroke-linecap="round"/>
+  <line x1="48" y1="12" x2="48" y2="52" stroke="#2e3f57" stroke-width="4" stroke-linecap="round"/>
+  <!-- Fader thumbs -->
+  <rect x="10" y="26" width="12" height="8" rx="2" fill="#00f0ff"/>
+  <rect x="26" y="18" width="12" height="8" rx="2" fill="#ff9100"/>
+  <rect x="42" y="32" width="12" height="8" rx="2" fill="#00e676"/>
+</svg>

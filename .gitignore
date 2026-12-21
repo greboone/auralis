@@ -1,0 +1,13 @@
+# Python
+.venv/
+__pycache__/
+*.py[cod]
+*$py.class
+
+# Local user state (hardware device IDs & personal routes)
+config.json
+
+# OS / Editor
+.DS_Store
+*.swp
+*.swo
